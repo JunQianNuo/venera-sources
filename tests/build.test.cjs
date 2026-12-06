@@ -80,3 +80,43 @@ test('check mode detects stale scripts, indexes and deleted source files without
   build(root);
   assert.equal(fs.existsSync(path.join(root, 'dist/deleted.js')), false);
 });
+
+const revision = 'a'.repeat(40);
+const original = { name: '上游测试源', key: 'upstream_demo', version: '1.2.3', fileName: 'demo.js' };
+const script = (key, version = '1.2.3') => `class Demo extends ComicSource {\n  key = '${key}';\n  version = "${version}";\n}`;
+
+test('the combined index replaces the selected upstream entries and pins the remaining scripts', t => {
+  const { snapshot } = require('../scripts/upstream.cjs');
+  const root = project(t);
+  const configPath = path.join(root, 'repository.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  config.upstream = { repository: 'example/configs', branch: 'main', replacements: { baozi: 'demo', mh1234: 'demo' } };
+  fs.writeFileSync(configPath, JSON.stringify(config));
+  fs.writeFileSync(path.join(root, 'upstream.json'), JSON.stringify(snapshot(config.upstream, revision,
+    [original, { ...original, key: 'baozi', fileName: 'baozi.js' }, { ...original, key: 'mh1234', fileName: 'mh1234.js' }],
+    file => script(file === 'demo.js' ? original.key : path.basename(file, '.js'), '1.2.4'))));
+  const items = build(root);
+  assert.deepEqual(items.map(item => item.key), ['demo', 'upstream_demo']);
+  assert.equal(items[0].url, 'https://raw.githubusercontent.com/example/venera-sources/main/dist/demo.js');
+  assert.equal(items[1].url, 'https://raw.githubusercontent.com/example/configs/' + revision + '/demo.js');
+  assert.equal(items[1].version, '1.2.4', 'display the version of the script Venera will download');
+  assert.equal(items[1].fileName, undefined);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'dist')), ['demo.js']);
+  build(root, { check: true });
+
+  const invalidConfig = { ...config, upstream: { ...config.upstream, replacements: { baozi: 'missing_local' } } };
+  fs.writeFileSync(configPath, JSON.stringify(invalidConfig));
+  assert.throws(() => build(root), /missing_local/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, 'index.json'))), items);
+});
+
+test('upstream snapshots reject a partial, duplicate or untrusted catalog before publication', () => {
+  const { snapshot } = require('../scripts/upstream.cjs');
+  const config = { repository: 'example/configs', branch: 'main', replacements: {} };
+  assert.throws(() => snapshot(config, revision, []), /空/);
+  assert.throws(() => snapshot(config, revision, [original, original]), /重复/);
+  assert.throws(() => snapshot(config, revision, [{ ...original, fileName: '../demo.js' }]), /路径/);
+  assert.throws(() => snapshot(config, revision, [{ ...original, url: 'https://unrelated.example/demo.js' }]), /地址/);
+  assert.throws(() => snapshot(config, revision, [original], () => null), /缺失/);
+  assert.throws(() => snapshot(config, revision, [original], () => script('other_key')), /key/);
+});

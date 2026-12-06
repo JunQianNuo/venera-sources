@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { validateUpstream, upstreamEntries } = require('./upstream.cjs');
 
 function validateConfig(config) {
   if (typeof config.repository !== 'string' ||
@@ -13,6 +14,7 @@ function validateConfig(config) {
   if (!config.sources || typeof config.sources !== 'object' || Array.isArray(config.sources)) {
     throw new Error('仓库配置 sources 应为 key 到图源说明的对象。');
   }
+  if (config.upstream !== undefined) validateUpstream(config.upstream);
   return config;
 }
 
@@ -23,7 +25,7 @@ function field(code, name, filename) {
   return JSON.parse(matches[0][1]);
 }
 
-function build(root, { check = false } = {}) {
+function build(root, { check = false, upstreamSnapshot } = {}) {
   const config = validateConfig(JSON.parse(fs.readFileSync(path.join(root, 'repository.json'), 'utf8')));
   const sourceDir = path.join(root, 'sources');
   const files = fs.readdirSync(sourceDir).filter(file => file.endsWith('.js')).sort();
@@ -55,6 +57,11 @@ function build(root, { check = false } = {}) {
     const published = code.replace(/^  url = "(?:\\.|[^"\\])*";$/m, '  url = ' + JSON.stringify(item.url || '') + ';');
     outputs.set(item.fileName, published.endsWith('\n') ? published : published + '\n');
     index.push(item);
+  }
+  if (config.upstream) {
+    const saved = upstreamSnapshot ?? JSON.parse(fs.readFileSync(path.join(root, 'upstream.json'), 'utf8'));
+    index.push(...upstreamEntries(config.upstream, saved, keys));
+    if (upstreamSnapshot) outputs.set('upstream.json', JSON.stringify(saved, null, 2) + '\n');
   }
   // Validate every source before writing anything, so one bad source cannot make a partial release.
   outputs.set('index.json', JSON.stringify(index, null, 2) + '\n');

@@ -8,6 +8,7 @@
     "test:dist": "node scripts/test-dist.cjs",
     "build": "node scripts/build.cjs",
     "build:check": "node scripts/build.cjs --check",
+    "sync:upstream": "node scripts/upstream.cjs",
     "configure": "node scripts/configure.cjs",
     "verify": "npm test && npm run build:check && npm run test:dist",
     "live:baozi": "node tests/live-check.cjs",

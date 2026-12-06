@@ -1,0 +1,242 @@
+{
+  "repository": "venera-app/venera-configs",
+  "revision": "a04e05591f7832f7166d6660546613c114d6738a",
+  "sources": [
+    {
+      "name": "拷贝漫画",
+      "key": "copy_manga",
+      "version": "1.4.3",
+      "fileName": "copy_manga.js",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "拷贝漫画(多账号)",
+      "key": "copy_manga_multi_accounts",
+      "version": "1.4.1",
+      "fileName": "copy_manga_multi_accounts.js",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "Komiic",
+      "key": "Komiic",
+      "version": "1.0.3",
+      "fileName": "komiic.js",
+      "minAppVersion": "1.0.0"
+    },
+    {
+      "name": "包子漫画",
+      "key": "baozi",
+      "version": "1.1.6",
+      "fileName": "baozi.js",
+      "minAppVersion": "1.0.0"
+    },
+    {
+      "name": "Picacg",
+      "key": "picacg",
+      "version": "1.0.6",
+      "fileName": "picacg.js",
+      "minAppVersion": "1.0.0"
+    },
+    {
+      "name": "nhentai",
+      "key": "nhentai",
+      "version": "1.1.0",
+      "fileName": "nhentai.js",
+      "minAppVersion": "1.0.0"
+    },
+    {
+      "name": "紳士漫畫",
+      "key": "wnacg",
+      "version": "1.0.6",
+      "fileName": "wnacg.js",
+      "description": "紳士漫畫漫畫源, 不能使用時請嘗試更換URL",
+      "minAppVersion": "1.0.0"
+    },
+    {
+      "name": "ehentai",
+      "key": "ehentai",
+      "version": "1.2.0",
+      "fileName": "ehentai.js",
+      "minAppVersion": "1.5.3"
+    },
+    {
+      "name": "禁漫天堂",
+      "key": "jm",
+      "version": "1.4.0",
+      "fileName": "jm.js",
+      "description": "禁漫天堂漫畫源, 不能使用時請嘗試切換分流",
+      "minAppVersion": "1.5.0"
+    },
+    {
+      "name": "MangaDex",
+      "key": "manga_dex",
+      "version": "1.2.0",
+      "fileName": "manga_dex.js",
+      "description": "Forum login and comments are supported.",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "爱看漫",
+      "key": "ikmmh",
+      "version": "1.0.6",
+      "fileName": "ikmmh.js",
+      "minAppVersion": "1.0.0"
+    },
+    {
+      "name": "少年ジャンプ＋",
+      "key": "shonen_jump_plus",
+      "version": "1.1.1",
+      "fileName": "shonen_jump_plus.js",
+      "minAppVersion": "1.2.1"
+    },
+    {
+      "name": "hitomi.la",
+      "key": "hitomi",
+      "version": "1.1.2",
+      "fileName": "hitomi.js",
+      "minAppVersion": "1.4.6"
+    },
+    {
+      "name": "comick",
+      "key": "comick",
+      "version": "1.2.0",
+      "fileName": "comick.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "优酷漫画",
+      "key": "ykmh",
+      "version": "1.0.0",
+      "fileName": "ykmh.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "再漫画",
+      "key": "zaimanhua",
+      "version": "1.0.2",
+      "fileName": "zaimanhua.js",
+      "minAppVersion": "1.0.0"
+    },
+    {
+      "name": "漫画柜",
+      "key": "ManHuaGui",
+      "version": "1.2.1",
+      "fileName": "manhuagui.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "漫蛙吧",
+      "key": "manwaba",
+      "version": "1.0.3",
+      "fileName": "manwaba.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "Lanraragi",
+      "key": "lanraragi",
+      "version": "1.2.0",
+      "fileName": "lanraragi.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "Komga",
+      "key": "komga",
+      "version": "1.0.0",
+      "fileName": "komga.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "カドコミ",
+      "key": "comic_walker",
+      "version": "1.0.1",
+      "fileName": "comic_walker.js",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "漫画1234",
+      "key": "mh1234",
+      "version": "1.0.0",
+      "fileName": "mh1234.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "CCC追漫台",
+      "key": "ccc",
+      "version": "1.0.1",
+      "fileName": "ccc.js",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "GoDa漫画",
+      "key": "goda",
+      "version": "1.2.1",
+      "fileName": "goda.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "18漫画",
+      "key": "mh18",
+      "version": "1.0.0",
+      "fileName": "mh18.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "漫小肆",
+      "key": "mxs",
+      "version": "1.0.0",
+      "fileName": "mxs.js",
+      "minAppVersion": "1.5.0"
+    },
+    {
+      "name": "漫画人",
+      "key": "manhuaren",
+      "version": "1.0.0",
+      "fileName": "manhuaren.js",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "H-Comic",
+      "key": "hcomic",
+      "version": "1.0.0",
+      "fileName": "hcomic.js",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "jcomic.net",
+      "key": "jcomic",
+      "version": "1.0.0",
+      "fileName": "jcomic.js",
+      "minAppVersion": "1.4.6"
+    },
+    {
+      "name": "热辣漫画",
+      "key": "hot_manga",
+      "version": "1.0.0",
+      "fileName": "hot_manga.js",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "Kavita",
+      "key": "kavita",
+      "version": "1.0.0",
+      "fileName": "kavita.js",
+      "minAppVersion": "1.4.0"
+    },
+    {
+      "name": "嗨皮漫画",
+      "key": "happy",
+      "version": "1.0.0",
+      "fileName": "happy.js",
+      "description": "中国大陆及日韩IP无法访问，遇到403可以尝试切换其他地区网络",
+      "minAppVersion": "1.6.0"
+    },
+    {
+      "name": "MYCOMIC",
+      "key": "mycomic",
+      "version": "1.1.0",
+      "fileName": "mycomic.js",
+      "description": "mycomic.com漫画源, 遇到Cloudflare验证请在源设置中登录",
+      "minAppVersion": "1.4.6"
+    }
+  ]
+}

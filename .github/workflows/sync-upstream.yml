@@ -1,0 +1,54 @@
+name: 同步上游图源索引
+on:
+  schedule:
+    - cron: '23 19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sync-upstream-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: 读取上游配置
+        id: upstream
+        run: |
+          node -e 'const c = require("./scripts/build.cjs").validateConfig(require("./repository.json")).upstream; console.log(`repository=${c.repository}\nbranch=${c.branch}`)' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.upstream.outputs.repository }}
+          ref: ${{ steps.upstream.outputs.branch }}
+          path: .upstream-configs
+          persist-credentials: false
+      - name: 生成并验证合并索引
+        run: |
+          npm ci --ignore-scripts
+          npm run sync:upstream -- .upstream-configs
+          npm run verify
+          git diff --exit-code -- dist
+      - name: 发布更新
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- index.json upstream.json
+          if git diff --cached --quiet; then
+            echo '上游索引已是最新。'
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "chore: sync upstream sources ($(git -C .upstream-configs rev-parse --short HEAD))"
+          gh auth setup-git --hostname github.com
+          git push origin "HEAD:$GITHUB_REF"
