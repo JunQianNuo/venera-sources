@@ -57,6 +57,8 @@ GitHub Actions 每天检查 [venera-configs 上游](https://github.com/venera-ap
 
 可在[同步上游图源索引](https://github.com/JunQianNuo/venera-sources/actions/workflows/sync-upstream.yml)查看运行结果或手动同步。本地构建使用已保存的 `upstream.json`，支持离线构建。
 
+如果某个上游图源失效，可用 `npm run takeover -- <图源 key>` 建立同一 `key` 的本地修订稿。修复并发布后，原仓库地址便会提供本地版，其余图源继续跟随上游。操作步骤和已安装图源的切换方法见[接管上游图源](docs/maintenance.md#接管上游图源)。
+
 ## 快速修复并更新
 
 开发环境：Node.js 22 或更新版本、Git。第一次进入目录运行：

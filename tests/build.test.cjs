@@ -120,3 +120,69 @@ test('upstream snapshots reject a partial, duplicate or untrusted catalog before
   assert.throws(() => snapshot(config, revision, [original], () => null), /缺失/);
   assert.throws(() => snapshot(config, revision, [original], () => script('other_key')), /key/);
 });
+
+test('taking over one source preserves its identity while later syncs update the rest', async t => {
+  const { takeover } = require('../scripts/takeover.cjs');
+  const root = project(t);
+  const json = (name, value) => fs.writeFileSync(path.join(root, name), JSON.stringify(value));
+  const configPath = path.join(root, 'repository.json');
+  json('repository.json', { ...JSON.parse(fs.readFileSync(configPath, 'utf8')),
+    upstream: { repository: 'example/configs', branch: 'main', replacements: {} } });
+  const saved = { repository: 'example/configs', revision, sources: [
+    { ...original, fileName: 'src/original-file.js', minAppVersion: '1.4.0' },
+    { ...original, key: 'other', fileName: 'other.js' }
+  ] };
+  json('upstream.json', saved);
+  const before = build(root);
+  const code = `class Upstream extends ComicSource {\n\tname = '上游脚本'\n\tkey = 'upstream_demo'\n\tversion = '1.2.3'\n\tminAppVersion = '1.4.0'\n\turl =\n\t  'https://example.org/original-file.js';\n\tcomic = { idMatch: 'old-id' };\n}\n`;
+  let downloads = 0;
+  const read = async (url, fileName, ref) => {
+    downloads++;
+    assert.equal(url, 'https://raw.githubusercontent.com/example/configs/' + revision + '/src/original-file.js');
+    assert.equal(fileName, 'src/original-file.js');
+    assert.equal(ref, revision);
+    return code;
+  };
+  await takeover(root, original.key, read);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8')), before);
+  const draft = path.join(root, 'sources/original-file.js');
+  const source = fs.readFileSync(draft, 'utf8');
+  assert.match(source, /key = "upstream_demo"/);
+  assert.match(source, /version = "1.2.4"/);
+  assert.match(source, /comic = \{ idMatch: 'old-id' \}/);
+  await assert.rejects(() => takeover(root, original.key, read), /已接管/);
+  assert.equal(downloads, 1);
+  const after = build(root, { upstreamSnapshot: { ...saved, revision: 'b'.repeat(40), sources: [
+    { ...saved.sources[0], version: '1.4.0', fileName: 'renamed.js' }, { ...saved.sources[1], version: '2.0.0' }
+  ] } });
+  assert.equal(after.filter(item => item.key === original.key).length, 1);
+  const taken = after.find(item => item.key === original.key);
+  assert.equal(taken.version, '1.2.4');
+  assert.equal(taken.url, 'https://raw.githubusercontent.com/example/venera-sources/main/dist/original-file.js');
+  assert.match(fs.readFileSync(path.join(root, taken.fileName), 'utf8'), /main\/dist\/original-file\.js/);
+  assert.equal(after.find(item => item.key === 'other').version, '2.0.0');
+  assert.match(after.find(item => item.key === 'other').url, new RegExp('b{40}/other\\.js$'));
+  fs.writeFileSync(draft, source.replace('"1.2.4"', '"1.2.3"'));
+  assert.throws(() => build(root), /高于/);
+  fs.writeFileSync(draft, source.replace('key = "upstream_demo"', 'key = "different"'));
+  assert.throws(() => build(root), /key|图源说明/);
+});
+
+test('takeover refuses replaced sources and puts nothing on disk for a mismatched script', async t => {
+  const { takeover } = require('../scripts/takeover.cjs');
+  const root = project(t);
+  const configPath = path.join(root, 'repository.json');
+  const config = { ...JSON.parse(fs.readFileSync(configPath, 'utf8')),
+    upstream: { repository: 'example/configs', branch: 'main', replacements: { baozi: 'demo' } } };
+  const saved = { repository: 'example/configs', revision, sources: [
+    { ...original, fileName: 'same.js', minAppVersion: '1.4.0' },
+    { ...original, key: 'baozi', fileName: 'baozi.js' }
+  ] };
+  fs.writeFileSync(configPath, JSON.stringify(config));
+  fs.writeFileSync(path.join(root, 'upstream.json'), JSON.stringify(saved));
+  const read = async () => 'class Unrelated extends ComicSource {\n  name = "其他源";\n  key = "wrong";\n}';
+  await assert.rejects(() => takeover(root, 'baozi', read), /已.*替换/);
+  await assert.rejects(() => takeover(root, original.key, read), /key/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(configPath, 'utf8')), config);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'sources')), ['demo.js']);
+});

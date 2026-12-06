@@ -25,7 +25,7 @@ function field(code, name, filename) {
   return JSON.parse(matches[0][1]);
 }
 
-function build(root, { check = false, upstreamSnapshot } = {}) {
+function build(root, { check = false, dryRun = false, upstreamSnapshot } = {}) {
   const config = validateConfig(JSON.parse(fs.readFileSync(path.join(root, 'repository.json'), 'utf8')));
   const sourceDir = path.join(root, 'sources');
   const files = fs.readdirSync(sourceDir).filter(file => file.endsWith('.js')).sort();
@@ -60,11 +60,12 @@ function build(root, { check = false, upstreamSnapshot } = {}) {
   }
   if (config.upstream) {
     const saved = upstreamSnapshot ?? JSON.parse(fs.readFileSync(path.join(root, 'upstream.json'), 'utf8'));
-    index.push(...upstreamEntries(config.upstream, saved, keys));
+    index.push(...upstreamEntries(config.upstream, saved, index));
     if (upstreamSnapshot) outputs.set('upstream.json', JSON.stringify(saved, null, 2) + '\n');
   }
   // Validate every source before writing anything, so one bad source cannot make a partial release.
   outputs.set('index.json', JSON.stringify(index, null, 2) + '\n');
+  if (dryRun) return index;
   const dist = path.join(root, 'dist');
   const obsolete = fs.existsSync(dist) ? fs.readdirSync(dist).filter(name => name.endsWith('.js') && !outputs.has('dist/' + name)) : [];
   if (check) {

@@ -2,17 +2,22 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
+function compareVersions(before, after) {
+  const previous = before.split('.').map(BigInt);
+  const current = after.split('.').map(BigInt);
+  for (let i = 0; i < 3; i++) {
+    if (current[i] !== previous[i]) return current[i] > previous[i] ? 1 : -1;
+  }
+  return 0;
+}
+
 function checkChange(previous, current, filename) {
   const version = code => {
     const match = code.match(/^  version = "(\d+\.\d+\.\d+)";\r?$/m);
     if (!match) throw new Error(filename + ' 缺少 x.y.z 版本号。');
-    return match[1].split('.').map(Number);
+    return match[1];
   };
-  const before = version(previous), after = version(current);
-  let comparison = 0;
-  for (let i = 0; i < 3; i++) {
-    if (after[i] !== before[i]) { comparison = Math.sign(after[i] - before[i]); break; }
-  }
+  const comparison = compareVersions(version(previous), version(current));
   if (comparison < 0) throw new Error(filename + ' 版本号不能倒退。');
   const normalize = code => code.replace(/\r\n/g, '\n').replace(/^  (version|url) = "(?:\\.|[^"\\])*";\n?/gm, '');
   if (normalize(previous) !== normalize(current) && comparison <= 0) {
@@ -20,7 +25,7 @@ function checkChange(previous, current, filename) {
   }
 }
 
-module.exports = { checkChange };
+module.exports = { checkChange, compareVersions };
 if (require.main === module) {
   try {
     const root = path.resolve(__dirname, '..');

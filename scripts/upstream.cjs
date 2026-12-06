@@ -1,9 +1,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { compareVersions } = require('./check-versions.cjs');
 
 const validKey = value => typeof value === 'string' && /^[A-Za-z0-9_-]+$/.test(value);
 const validVersion = value => typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value);
+const validRevision = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 
 function validateUpstream(config) {
   if (!config || typeof config.repository !== 'string' ||
@@ -13,12 +15,19 @@ function validateUpstream(config) {
       Object.entries(config.replacements).some(([from, to]) => !validKey(from) || !validKey(to))) {
     throw new Error('上游仓库配置无效。');
   }
+  if (config.takeovers !== undefined && (!config.takeovers || typeof config.takeovers !== 'object' ||
+      Array.isArray(config.takeovers) || Object.entries(config.takeovers).some(([key, origin]) =>
+        !validKey(key) || Object.hasOwn(config.replacements, key) || !origin ||
+        typeof origin.fileName !== 'string' || !/^[A-Za-z0-9_-]+\.js$/.test(origin.fileName) ||
+        !validVersion(origin.version) || !validRevision(origin.revision)))) {
+    throw new Error('上游仓库接管配置无效。');
+  }
   return config;
 }
 
 function snapshot(config, revision, entries, readFile) {
   validateUpstream(config);
-  if (typeof revision !== 'string' || !/^[a-f0-9]{40}$/.test(revision)) throw new Error('上游提交 SHA 无效。');
+  if (!validRevision(revision)) throw new Error('上游提交 SHA 无效。');
   if (!Array.isArray(entries) || !entries.length) throw new Error('上游索引为空或格式无效。');
   const keys = new Set();
   const sources = entries.map(entry => {
@@ -51,16 +60,27 @@ function snapshot(config, revision, entries, readFile) {
   return { repository: config.repository, revision, sources };
 }
 
-function upstreamEntries(config, saved, localKeys) {
+function upstreamEntries(config, saved, localItems) {
   if (!saved || saved.repository !== config.repository) throw new Error('上游快照与仓库配置不匹配。');
   const { revision, sources } = snapshot(config, saved.revision, saved.sources);
+  const local = new Map(localItems.map(item => [item.key, item]));
   for (const replacement of Object.values(config.replacements)) {
-    if (!localKeys.has(replacement)) throw new Error('找不到本地图源替代项：' + replacement);
+    if (!local.has(replacement)) throw new Error('找不到本地图源替代项：' + replacement);
   }
-  const result = sources.filter(source => !Object.hasOwn(config.replacements, source.key));
-  if (!result.length) throw new Error('替换后上游图源列表为空。');
+  const takeovers = config.takeovers ?? {};
+  for (const [key, origin] of Object.entries(takeovers)) {
+    const item = local.get(key);
+    if (!item || item.fileName !== `dist/${origin.fileName}`) {
+      throw new Error(`接管图源必须保留 key ${key} 与脚本文件名 ${origin.fileName}。`);
+    }
+    if (compareVersions(origin.version, item.version) <= 0) {
+      throw new Error(`接管图源 ${key} 的版本必须高于原版 ${origin.version}。`);
+    }
+  }
+  const result = sources.filter(source => !Object.hasOwn(config.replacements, source.key) &&
+    !Object.hasOwn(takeovers, source.key));
   return result.map(({ fileName, ...entry }) => {
-    if (localKeys.has(entry.key)) throw new Error('本地与上游图源 key 重复：' + entry.key);
+    if (local.has(entry.key)) throw new Error('本地与上游图源 key 重复：' + entry.key);
     return { ...entry, url: `https://raw.githubusercontent.com/${config.repository}/${revision}/${fileName}` };
   });
 }
