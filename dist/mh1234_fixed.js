@@ -260,8 +260,7 @@ class MH1234Fixed extends ComicSource {
 
   search = {
     optionList: [
-      { label: "本页排序", options: ["site-网站默认", "titleasc-标题升序", "titledesc-标题降序"] },
-      { label: "标题筛选（本页）", options: ["all-网站全部结果", "contains-包含关键词", "prefix-以关键词开头"] }
+      { label: "本页排序", options: ["site-网站默认", "titleasc-标题升序", "titledesc-标题降序"] }
     ],
     load: async (keyword, options, page) => {
       const encoded = encodeURIComponent(keyword);
@@ -271,14 +270,8 @@ class MH1234Fixed extends ComicSource {
         // 推荐列表也使用 comic-card；搜索只读取结果所在的第一个区域。
         const section = document.querySelector("section.container.mt-lg");
         if (!section?.querySelector("h1")) throw new Error("未找到搜索结果区域，网站可能改变了搜索接口。");
-        let comics = this.parseCards(section);
-        // 搜索路由只接受关键词和页码，网站分页保持原样。
-        const filter = options?.[1];
-        if (filter === "contains" || filter === "prefix") {
-          const term = keyword.trim().toLowerCase();
-          comics = comics.filter(comic => filter === "prefix" ?
-            comic.title.toLowerCase().startsWith(term) : comic.title.toLowerCase().includes(term));
-        }
+        const comics = this.parseCards(section);
+        // 网站只接受关键词和页码。保留各页条目，避免客户端把空页当成搜索终点。
         const order = options?.[0];
         if (order === "titleasc" || order === "titledesc") {
           const direction = order === "titleasc" ? 1 : -1;

@@ -13,7 +13,7 @@
     "key": "mh1234_fixed",
     "version": "1.3.0",
     "minAppVersion": "1.4.0",
-    "description": "漫画1234：网页登录、网站书架读写、分类筛选、搜索本页排序与标题筛选、网站地址设置。",
+    "description": "漫画1234：网页登录、网站书架读写、收费类型筛选、搜索本页排序、网站地址设置。",
     "fileName": "dist/mh1234_fixed.js",
     "url": "https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/mh1234_fixed.js"
   }
