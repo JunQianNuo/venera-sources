@@ -16,7 +16,7 @@ https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/index.json
 
 也可以按链接导入发布脚本：
 
-- [包子漫画 1.2.0](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/baozi_fixed.js)
+- [包子漫画 1.2.1](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/baozi_fixed.js)
 - [漫画1234 1.3.0](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/mh1234_fixed.js)
 
 两个修订版的最低声明版本为 Venera 1.4.0。其余图源各有版本要求，见[图源索引](index.json)的 `minAppVersion`。

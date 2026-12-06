@@ -83,6 +83,18 @@ test('homepage and category API produce comics and preserve pagination', async (
   assert.equal(result.maxPage, null);
 });
 
+test('homepage reads the current h2 section titles and the older div titles', async () => {
+  const section = (tag, title, id) => `<div class="index-recommend-items"><div class="catalog-head">` +
+    `<${tag} class="catalog-title">${title}</${tag}></div><div class="comics-card">` +
+    `<a href="/comic/${id}"><h3>${title}样本</h3></a></div></div>`;
+  const body = section('h2', '热门漫画', 'popular-test') + section('div', '推荐漫画', 'recommended-test');
+  const { source } = createSource(undefined, async () => ({ status: 200, body }));
+  const parts = await source.explore[0].load();
+  assert.deepEqual(Array.from(parts, part => [part.title, part.comics[0].id]), [
+    ['热门漫画', 'popular-test'], ['推荐漫画', 'recommended-test']
+  ]);
+});
+
 test('access challenges and empty chapters report errors instead of an empty reader', async () => {
   for (const body of ['{"error":"challenge_required"}', '<title>Just a moment...</title>', '<html><body></body></html>']) {
     const { source } = createSource(undefined, async () => ({ status: 200, body }));

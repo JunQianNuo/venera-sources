@@ -2,7 +2,7 @@
 class BaoziFixed extends ComicSource {
   name = "包子漫画（修订版）";
   key = "baozi_fixed";
-  version = "1.2.0";
+  version = "1.2.1";
   minAppVersion = "1.4.0";
   // 构建时会按 repository.json 写入本仓库的更新地址。
   url = "";
@@ -191,7 +191,7 @@ class BaoziFixed extends ComicSource {
       try {
         const parts = [];
         for (const part of document.querySelectorAll("div.index-recommend-items")) {
-          const title = this.text(part.querySelector("div.catalog-title"));
+          const title = this.text(part.querySelector(".catalog-title"));
           const comics = this.parseCards(part);
           if (title && comics.length) parts.push({ title, comics });
         }
