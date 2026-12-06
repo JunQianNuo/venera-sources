@@ -18,6 +18,28 @@ test('chapter request uses the working web route and actual chapter slots', asyn
   assert.equal(requests.length, 1, 'must not follow the next-chapter link');
 });
 
+test('chapter image settings select a verified CDN and quality without changing chapter IDs', async () => {
+  const html = '<div class="comic-contain">' +
+    '<img class="comic-contain__item" data-src="//s1.bzcdn.net/scomic/sample/1.jpg">' +
+    '<img class="comic-contain__item" data-src="https://s1.bzcdn.net/scomic/sample/2.jpg?sig=example">' +
+    '<img class="comic-contain__item" data-src="https://other.example/scomic/sample/3.jpg">' +
+    '</div>';
+  const network = async () => ({ status: 200, body: html });
+  const {source, requests} = createSource(undefined, network, {
+    settings: {image_cdn: 'as-rsa1-usla.baozicdn.com', image_quality: 'w640'}
+  });
+  const {images} = await source.comic.loadEp('sample', 'sample|2|9');
+  assert.deepEqual(Array.from(images), [
+    'https://as-rsa1-usla.baozicdn.com/w640/scomic/sample/1.jpg',
+    'https://s1.bzcdn.net/scomic/sample/2.jpg?sig=example',
+    'https://other.example/scomic/sample/3.jpg'
+  ]);
+  assert.equal(requests[0], 'https://cn.webmota.com/comic/chapter/sample/2_9.html');
+  const automatic = createSource(undefined, network, {settings: {image_quality: 'w640'}}).source;
+  assert.equal((await automatic.comic.loadEp('sample', 'sample|2|9')).images[0],
+    'https://s1.baozicdn.com/w640/scomic/sample/1.jpg');
+});
+
 test('chapter list preserves comic id, section and nonsequential chapter slot', async () => {
   const html = '<h1 class="comics-detail__title">测试</h1><amp-img src="https://example.com/cover.jpg"></amp-img>' +
     '<div id="chapter-items"><div class="comics-chapters">' +

@@ -16,8 +16,8 @@ https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/index.json
 
 也可以按链接导入发布脚本：
 
-- [包子漫画 1.1.3](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/baozi_fixed.js)
-- [漫画1234 1.2.2](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/mh1234_fixed.js)
+- [包子漫画 1.2.0](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/baozi_fixed.js)
+- [漫画1234 1.3.0](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/mh1234_fixed.js)
 
 最低声明版本为 Venera 1.4.0。尚未在用户手机上验证；实际兼容性以使用的 Venera / Venera Prime 分支为准。
 
@@ -26,13 +26,19 @@ https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/index.json
 | 功能 | 包子漫画 | 漫画1234 |
 | --- | --- | --- |
 | 首页、搜索、详情、章节阅读 | 已实现 | 已实现 |
-| 分类筛选 | 类型、地区、连载状态 | 题材、连载状态、排序 |
+| 分类筛选 | 类型、地区、连载状态 | 题材、连载状态、收费类型、排序（含今日热门） |
+| 搜索选项 | 网站默认 | 本页标题排序、包含关键词或以关键词开头 |
 | 入口设置 | 3 个简繁入口可切换 | 可填写网站地址 |
+| 章节图片 | 自动线路、两条备用线路、原图或 640 像素宽 | 网站图片 |
 | 网站登录 | 邮箱和密码登录，校验专属书架 | 网站自身页面登录 |
 | 网站书架同步 | 读取专属书架、收藏和取消收藏 | 分页读取网站书架、收藏和取消收藏 |
 | 本地收藏、阅读记录 | 由 Venera 管理 | 由 Venera 管理 |
 
 Venera 提供账号、收藏和设置接口，网站端功能仍需要每个图源适配。[官方图源文档](https://github.com/venera-app/venera/blob/master/doc/comic_source.md)。漫画1234登录使用阅读域名 `reader.hqread.cc`。登录、书架和收藏操作已有模拟测试，尚未用真实账号验证；账号书架条目的解析仍需在手机上确认。登录不保证能读取账号没有权限的章节。
+
+包子默认用网页提供的原图地址。选择 640 像素宽时，自动线路改用支持缩图的备用域名；签名图片或未知线路的链接会保留。漫画1234新版的关键词搜索保留网站的分页和默认顺序，选择标题排序或筛选时只处理当前页，所以筛选后当前页可能为空，后面仍有结果。「分类」页的收费类型和排序由网站处理。
+
+上游已有图源单独保存在 [venera-configs fork](https://github.com/JunQianNuo/venera-configs)。本仓库索引提供两个修订版。
 
 ## 登录和使用网站书架
 
@@ -73,7 +79,7 @@ git commit -m "fix: repair comic source"
 git push origin main
 ```
 
-推送后查看 [Actions](https://github.com/JunQianNuo/venera-sources/actions) 的“图源测试”。测试通过后，在 Venera 中检查图源更新；原始文件地址也可能短暂缓存。
+推送后查看 [Actions](https://github.com/JunQianNuo/venera-sources/actions) 的“图源测试”。CI 除离线测试外，还使用固定版本的上游 `venera_cli` 运行 `source validate`，用 Venera 解析两个发布脚本。测试通过后，在 Venera 中检查图源更新；原始文件地址也可能短暂缓存。
 
 注意：main 的原始文件会在推送后直接变更；CI 提示错误并不会自动撤回发布。应先本地验证，较大修改通过分支和 PR 审查后再合并。
 

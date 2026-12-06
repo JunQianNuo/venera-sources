@@ -51,6 +51,27 @@ test('MH1234: category supports tags, finish, order and page with real maxPage',
   assert.ok(result.maxPage > 100);
 });
 
+test('MH1234: search filters and sorts the current page without losing website pagination', async () => {
+  const card = (id, title) => `<a class="comic-card" href="/comic/${id}.html"><h3>${title}</h3></a>`;
+  const body = '<section class="container mt-lg"><h1>搜索结果</h1>' +
+    card(3, 'Alpha Z') + card(4, 'Other title') + card(2, 'alpha A') + card(1, 'The alpha comic') + '</section>' +
+    '<div class="pagination-wrapper"><a href="/search/alpha/8">末页</a></div>';
+  const {source, requests} = sourceWith(async () => ({status: 200, body}));
+  const result = await source.search.load('alpha', ['titleasc', 'prefix'], 2);
+  assert.deepEqual(Array.from(result.comics, comic => comic.id), ['2', '3']);
+  assert.equal(result.maxPage, 8);
+  assert.equal(requests[0], 'https://m.wmh1234.com/search/alpha/2');
+  const empty = await source.search.load('different', ['titledesc', 'contains'], 2);
+  assert.equal(empty.comics.length, 0);
+  assert.equal(empty.maxPage, 8);
+});
+
+test('MH1234: category uses the verified website parameters for access type and daily popularity', async () => {
+  const {source, requests} = sourceWith();
+  await source.categoryComics.load('恋爱', '17', ['2', 'rhits', '3'], 2);
+  assert.equal(requests[0], 'https://m.wmh1234.com/category/tags/17/finish/2/order/rhits/pay/3/page/2');
+});
+
 test('MH1234: detail keeps stable numeric chapter ids in reading order', async () => {
   const { source } = sourceWith();
   const result = await source.comic.loadInfo('47315');

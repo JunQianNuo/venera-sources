@@ -2,7 +2,7 @@
 class MH1234Fixed extends ComicSource {
   name = "漫画1234（新版网站）";
   key = "mh1234_fixed";
-  version = "1.2.2";
+  version = "1.3.0";
   minAppVersion = "1.4.0";
   url = "";
 
@@ -240,13 +240,15 @@ class MH1234Fixed extends ComicSource {
 
   categoryComics = {
     optionList: [
-      { options: ["0-全部", "1-连载", "2-完结"] },
-      { options: ["hits-热门", "addtime-更新", "id-最新"] }
+      { label: "连载状态", options: ["0-全部", "1-连载", "2-完结"] },
+      { label: "排序", options: ["hits-热门", "addtime-更新", "id-最新", "rhits-今日热门"] },
+      { label: "收费类型", options: ["0-全部", "1-免费", "2-付费", "3-VIP"] }
     ],
     load: async (category, param, options, page) => {
+      const pay = ["1", "2", "3"].includes(options?.[2]) ? "/pay/" + options[2] : "";
       const url = this.baseUrl + "/category/tags/" + encodeURIComponent(param || "0") +
         "/finish/" + encodeURIComponent(options?.[0] || "0") +
-        "/order/" + encodeURIComponent(options?.[1] || "hits") + "/page/" + page;
+        "/order/" + encodeURIComponent(options?.[1] || "hits") + pay + "/page/" + page;
       const document = new HtmlDocument(await this.request(url));
       try {
         const section = document.querySelector(".comic-section");
@@ -257,7 +259,10 @@ class MH1234Fixed extends ComicSource {
   };
 
   search = {
-    optionList: [],
+    optionList: [
+      { label: "本页排序", options: ["site-网站默认", "titleasc-标题升序", "titledesc-标题降序"] },
+      { label: "标题筛选（本页）", options: ["all-网站全部结果", "contains-包含关键词", "prefix-以关键词开头"] }
+    ],
     load: async (keyword, options, page) => {
       const encoded = encodeURIComponent(keyword);
       const url = this.baseUrl + (page > 1 ? "/search/" + encoded + "/" + page : "/search?key=" + encoded);
@@ -266,7 +271,20 @@ class MH1234Fixed extends ComicSource {
         // 推荐列表也使用 comic-card；搜索只读取结果所在的第一个区域。
         const section = document.querySelector("section.container.mt-lg");
         if (!section?.querySelector("h1")) throw new Error("未找到搜索结果区域，网站可能改变了搜索接口。");
-        return { comics: this.parseCards(section), maxPage: this.maxPage(document, page) };
+        let comics = this.parseCards(section);
+        // 搜索路由只接受关键词和页码，网站分页保持原样。
+        const filter = options?.[1];
+        if (filter === "contains" || filter === "prefix") {
+          const term = keyword.trim().toLowerCase();
+          comics = comics.filter(comic => filter === "prefix" ?
+            comic.title.toLowerCase().startsWith(term) : comic.title.toLowerCase().includes(term));
+        }
+        const order = options?.[0];
+        if (order === "titleasc" || order === "titledesc") {
+          const direction = order === "titleasc" ? 1 : -1;
+          comics.sort((a, b) => direction * a.title.toLowerCase().localeCompare(b.title.toLowerCase(), "zh-CN"));
+        }
+        return { comics, maxPage: this.maxPage(document, page) };
       } finally { document.dispose(); }
     }
   };
