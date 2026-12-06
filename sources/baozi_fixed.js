@@ -2,7 +2,7 @@
 class BaoziFixed extends ComicSource {
   name = "包子漫画（修订版）";
   key = "baozi_fixed";
-  version = "1.1.3";
+  version = "1.2.0";
   minAppVersion = "1.4.0";
   // 构建时会按 repository.json 写入本仓库的更新地址。
   url = "";
@@ -17,6 +17,25 @@ class BaoziFixed extends ComicSource {
         { value: "https://tw.dinnerku.com", text: "繁体 · dinnerku.com" }
       ],
       default: "https://cn.webmota.com"
+    },
+    image_cdn: {
+      title: "章节图片线路",
+      type: "select",
+      options: [
+        { value: "auto", text: "自动（跟随画质）" },
+        { value: "s1.baozicdn.com", text: "备用 · s1.baozicdn.com" },
+        { value: "as-rsa1-usla.baozicdn.com", text: "备用 · as-rsa1-usla.baozicdn.com" }
+      ],
+      default: "auto"
+    },
+    image_quality: {
+      title: "章节图片画质",
+      type: "select",
+      options: [
+        { value: "original", text: "原图" },
+        { value: "w640", text: "640 像素宽（省流量）" }
+      ],
+      default: "original"
     }
   };
 
@@ -308,8 +327,17 @@ class BaoziFixed extends ComicSource {
       try {
         const images = [];
         const seen = new Set();
+        const selection = this.loadSetting("image_cdn");
+        const cdn = this.settings.image_cdn.options.find(option => option.value === selection)?.value;
+        const compact = this.loadSetting("image_quality") === "w640";
         for (const node of document.querySelectorAll(".comic-contain .comic-contain__item[data-src]")) {
-          const image = this.absoluteUrl(node.attributes["data-src"]);
+          let image = this.absoluteUrl(node.attributes["data-src"]);
+          // 仅转换已知 CDN 的无签名漫画路径。自动线路的压缩图走实测可用的备用域名。
+          const original = image.match(/^https:\/\/(s1\.bzcdn\.net|s1\.baozicdn\.com|as-rsa1-usla\.baozicdn\.com)(\/[a-z]comic\/[^?#]+)$/);
+          if (original && (compact || (cdn && cdn !== "auto"))) {
+            const host = cdn && cdn !== "auto" ? cdn : "as-rsa1-usla.baozicdn.com";
+            image = "https://" + host + (compact ? "/w640" : "") + original[2];
+          }
           if (/^https?:\/\//.test(image) && !seen.has(image)) {
             seen.add(image);
             images.push(image);

@@ -26,7 +26,7 @@ function createSource(file = process.env.SOURCE_FILE || 'baozi_fixed.js', networ
   let registered = options.registered !== false;
   const requireRegistration = () => { if (!registered) throw new Error('source has not been registered by Venera'); };
   class ComicSource {
-    loadSetting(key) { requireRegistration(); return this.settings?.[key]?.default; }
+    loadSetting(key) { requireRegistration(); return options.settings?.[key] ?? this.settings?.[key]?.default; }
     loadData(key) { requireRegistration(); return data.get(key); }
     saveData(key, value) { data.set(key, value); }
     deleteData(key) { data.delete(key); }

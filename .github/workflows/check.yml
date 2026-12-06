@@ -24,3 +24,30 @@ jobs:
         run: node scripts/check-versions.cjs
         env:
           BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+  validate-venera:
+    name: Venera 图源校验
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: venera-app/venera_cli
+          ref: f1fab426874311a0b355473082c16582e6861a25
+          path: .venera-cli
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.12.2'
+      - name: 构建上游 Venera CLI
+        working-directory: .venera-cli
+        run: |
+          dart pub get --enforce-lockfile
+          dart build cli --target bin/venera.dart --output "$RUNNER_TEMP/venera"
+      - name: 用 Venera 解析发布脚本
+        run: |
+          for source in dist/*.js; do
+            "$RUNNER_TEMP/venera/bundle/bin/venera" source validate "$source"
+          done
