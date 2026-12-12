@@ -9,6 +9,15 @@
     "url": "https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/baozi_fixed.js"
   },
   {
+    "name": "拷贝漫画",
+    "key": "copy_manga",
+    "version": "1.4.4",
+    "minAppVersion": "1.6.0",
+    "description": "拷贝漫画普通版（诊断版）。详情、目录、收藏状态及章节请求出错时显示脱敏提示，遇到 210 停止自动重试。",
+    "fileName": "dist/copy_manga.js",
+    "url": "https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/copy_manga.js"
+  },
+  {
     "name": "漫画1234（新版网站）",
     "key": "mh1234_fixed",
     "version": "1.3.0",
@@ -16,13 +25,6 @@
     "description": "漫画1234：网页登录、网站书架读写、收费类型筛选、搜索本页排序、网站地址设置。",
     "fileName": "dist/mh1234_fixed.js",
     "url": "https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/mh1234_fixed.js"
-  },
-  {
-    "name": "拷贝漫画",
-    "key": "copy_manga",
-    "version": "1.4.3",
-    "minAppVersion": "1.6.0",
-    "url": "https://raw.githubusercontent.com/venera-app/venera-configs/a04e05591f7832f7166d6660546613c114d6738a/copy_manga.js"
   },
   {
     "name": "拷贝漫画(多账号)",

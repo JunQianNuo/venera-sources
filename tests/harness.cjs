@@ -45,6 +45,7 @@ function createSource(file = process.env.SOURCE_FILE || 'baozi_fixed.js', networ
     return { status: 200, body: fixture(name) };
   }
   const context = vm.createContext({
+    ...options.globals,
     ComicSource, HtmlDocument,
     Cookie: class { constructor(fields) { Object.assign(this, fields); } },
     Comic: class { constructor(fields) { Object.assign(this, fields); } },

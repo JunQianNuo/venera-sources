@@ -1,6 +1,6 @@
 # Venera / Venera Prime 合并图源仓库
 
-**Venera 只需添加一个仓库。** 首批合并了 33 个图源，包含包子漫画、漫画1234修订版，以及 31 个跟随上游更新的图源。完整名单和最新版本见[图源索引](index.json)。
+**Venera 只需添加一个仓库。** 本仓库维护包子漫画、漫画1234 和拷贝漫画普通版，其他图源跟随上游更新。完整名单和最新版本见[图源索引](index.json)。
 
 ## 添加到 Venera
 
@@ -18,10 +18,19 @@ https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/index.json
 
 - [包子漫画 1.2.1](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/baozi_fixed.js)
 - [漫画1234 1.3.0](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/mh1234_fixed.js)
+- [拷贝漫画普通版 1.4.4 诊断版](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/copy_manga.js)
 
-两个修订版的最低声明版本为 Venera 1.4.0。其余图源各有版本要求，见[图源索引](index.json)的 `minAppVersion`。
+包子漫画和漫画1234 最低要求 Venera 1.4.0，拷贝漫画最低要求 1.6.0。其余图源见[图源索引](index.json)的 `minAppVersion`。
 
-## 两个修订版的功能
+## 拷贝漫画普通版 1.4.4 诊断版
+
+本版基于[上游 1.4.3](https://github.com/venera-app/venera-configs/blob/a04e05591f7832f7166d6660546613c114d6738a/copy_manga.js)，沿用 `copy_manga`、漫画与章节编号、登录及收藏逻辑。多账号版继续跟随上游。
+
+1. 在合并仓库中更新「拷贝漫画」，确认版本为 1.4.4。原先绑定其他仓库的用户可在 Venera Prime 选择「切换图源仓库」。旧版 Venera 若收不到更新，可在原图源编辑器中替换为上面的发布脚本，保存并重新打开。请保留原图源，避免卸载重装。
+2. 保持设置和网络不变，从历史记录打开漫画，读完后切到下一话。图源收到 210 后会立即提示，已取消旧版的定时重试。诊断版无法解除网站限制。
+3. 若失败，请在错误提示或应用日志的 JS Console 中找 `[拷贝诊断 1.4.4]`，只需反馈这一行。它包含请求阶段、HTTP 状态、可识别的提示类别和网站明确给出的等待时长。未识别的提示不会被当成限流。诊断行不会复制原始响应、账号、请求地址或令牌。未收到 HTTP 响应时可能只有应用自身的网络错误。
+
+## 包子漫画和漫画1234 的功能
 
 | 功能 | 包子漫画 | 漫画1234 |
 | --- | --- | --- |
@@ -53,7 +62,7 @@ Venera 提供账号、收藏和设置接口，网站端功能仍需要每个图�
 
 ## 上游图源如何更新
 
-GitHub Actions 每天检查 [venera-configs 上游](https://github.com/venera-app/venera-configs)，把新增、删除和版本变化同步到合并索引。其他图源沿用上游 ID，下载地址指向生成索引时对应的上游提交。两个修订版由本仓库独立维护。
+GitHub Actions 每天检查 [venera-configs 上游](https://github.com/venera-app/venera-configs)，把新增、删除和版本变化同步到合并索引。未接管或替换的图源沿用上游 ID，下载地址指向生成索引时对应的上游提交。
 
 可在[同步上游图源索引](https://github.com/JunQianNuo/venera-sources/actions/workflows/sync-upstream.yml)查看运行结果或手动同步。本地构建使用已保存的 `upstream.json`，支持离线构建。
 
@@ -69,7 +78,7 @@ npm ci --ignore-scripts
 
 随后每次修复：
 
-1. 修改 `sources/baozi_fixed.js` 或 `sources/mh1234_fixed.js`，同时提高顶部 `version`，例如 `1.1.1` → `1.1.2`。
+1. 修改 `sources/` 中对应的脚本，同时提高顶部 `version`，例如 `1.1.1` → `1.1.2`。
 2. 根据新页面结构补充 `tests/fixtures/` 与对应测试。
 3. 运行下面的生成、验证和提交命令。
 
@@ -81,7 +90,7 @@ git commit -m "fix: repair comic source"
 git push origin main
 ```
 
-推送后查看 [Actions](https://github.com/JunQianNuo/venera-sources/actions) 的“图源测试”。CI 除离线测试外，还使用固定版本的上游 `venera_cli` 运行 `source validate`，用 Venera 解析两个发布脚本。测试通过后，在 Venera 中检查图源更新；原始文件地址也可能短暂缓存。
+推送后查看 [Actions](https://github.com/JunQianNuo/venera-sources/actions) 的“图源测试”。CI 除离线测试外，还使用固定版本的上游 `venera_cli` 运行 `source validate`，用 Venera 解析每个本地发布脚本。测试通过后，在 Venera 中检查图源更新；原始文件地址也可能短暂缓存。
 
 注意：main 的原始文件会在推送后直接变更；CI 提示错误并不会自动撤回发布。应先本地验证，较大修改通过分支和 PR 审查后再合并。
 
