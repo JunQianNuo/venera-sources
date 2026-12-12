@@ -11,9 +11,9 @@
   {
     "name": "拷贝漫画",
     "key": "copy_manga",
-    "version": "1.4.4",
+    "version": "1.5.0",
     "minAppVersion": "1.6.0",
-    "description": "拷贝漫画普通版（诊断版）。详情、目录、收藏状态及章节请求出错时显示脱敏提示，遇到 210 停止自动重试。",
+    "description": "拷贝漫画普通版（双模式测试版）。默认网页版阅读，可切换客户端 API。保留原账号、收藏和章节编号，网站返回空目录时可显示最近保存的目录。",
     "fileName": "dist/copy_manga.js",
     "url": "https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/copy_manga.js"
   },

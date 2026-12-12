@@ -18,17 +18,27 @@ https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/index.json
 
 - [包子漫画 1.2.1](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/baozi_fixed.js)
 - [漫画1234 1.3.0](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/mh1234_fixed.js)
-- [拷贝漫画普通版 1.4.4 诊断版](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/copy_manga.js)
+- [拷贝漫画普通版 1.5.0 双模式测试版](https://raw.githubusercontent.com/JunQianNuo/venera-sources/main/dist/copy_manga.js)
 
 包子漫画和漫画1234 最低要求 Venera 1.4.0，拷贝漫画最低要求 1.6.0。其余图源见[图源索引](index.json)的 `minAppVersion`。
 
-## 拷贝漫画普通版 1.4.4 诊断版
+## 拷贝漫画普通版 1.5.0 双模式测试版
 
-本版基于[上游 1.4.3](https://github.com/venera-app/venera-configs/blob/a04e05591f7832f7166d6660546613c114d6738a/copy_manga.js)，沿用 `copy_manga`、漫画与章节编号、登录及收藏逻辑。多账号版继续跟随上游。
+在合并仓库中更新「拷贝漫画」至 **1.5.0**。如已绑定其他仓库，在 Venera Prime 中选择「切换图源仓库」。旧版 Venera 如收不到更新，可在原图源编辑器中替换为上面的发布脚本，保存并重新打开。请保留原图源，避免卸载重装。
 
-1. 在合并仓库中更新「拷贝漫画」，确认版本为 1.4.4。原先绑定其他仓库的用户可在 Venera Prime 选择「切换图源仓库」。旧版 Venera 若收不到更新，可在原图源编辑器中替换为上面的发布脚本，保存并重新打开。请保留原图源，避免卸载重装。
-2. 保持设置和网络不变，从历史记录打开漫画，读完后切到下一话。图源收到 210 后会立即提示，已取消旧版的定时重试。诊断版无法解除网站限制。
-3. 若失败，请在错误提示或应用日志的 JS Console 中找 `[拷贝诊断 1.4.4]`，只需反馈这一行。它包含请求阶段、HTTP 状态、可识别的提示类别和网站明确给出的等待时长。未识别的提示不会被当成限流。诊断行不会复制原始响应、账号、请求地址或令牌。未收到 HTTP 响应时可能只有应用自身的网络错误。
+打开图源设置中的「阅读方式」，切换后退出阅读器并重新打开漫画。
+
+| 功能 | 网页版（默认） | 客户端 API |
+| --- | --- | --- |
+| 详情、目录、章节 | 读取 www.copy4000.com 的公开网页数据，在 Venera 内阅读 | 使用原有客户端接口 |
+| 图片 | 保留网页顺序、格式和画质 | 保留线路和画质选项 |
+| 网站异常 | 识别空目录和空章节，不自动切换模式 | 遇到 210 立即显示脱敏提示，不定时重试 |
+
+两个模式共用 `copy_manga`、漫画路径和章节 UUID。保留[上游](https://github.com/venera-app/venera-configs/blob/a04e05591f7832f7166d6660546613c114d6738a/copy_manga.js)的账号和设置数据，首页、搜索、分类、登录、网络书架和评论仍使用原接口。网页阅读不需要分享浏览器 Cookie，也不会把客户端登录令牌发给网页。网络收藏仍需要客户端账号可用，网页模式下查询收藏状态失败不阻止打开漫画。多账号版继续跟随上游。
+
+**已知限制**：网站有时返回 HTTP 200，但目录和章节内容为空。网页模式会保存最近五部成功加载的漫画目录，收到空目录时显示同一本书上次保存的条目并在简介中提示。首次使用没有旧目录，目录缓存也不包含图片。网站未提供章节图片时无法保证阅读，建议稍后再试。网页与客户端的章节排序或页数若不同，旧进度可能需要手动核对。
+
+测试时从历史记录打开读过的漫画，检查章节和页码，再切换下一话。若失败，请只反馈阅读方式和错误提示或日志中的 `[拷贝诊断 1.5.0]` 行，不要分享账号、Cookie 或令牌。
 
 ## 包子漫画和漫画1234 的功能
 

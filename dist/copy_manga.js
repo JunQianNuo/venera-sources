@@ -5,7 +5,7 @@ class CopyManga extends ComicSource {
 
   key = "copy_manga";
 
-  version = "1.4.4";
+  version = "1.5.0";
 
   minAppVersion = "1.6.0";
 
@@ -581,15 +581,18 @@ class CopyManga extends ComicSource {
         addOrDelFavorite: async (comicId, folderId, isAdding) => {
             let is_collect = isAdding ? 1 : 0
             let token = this.loadData("token");
-            let reqId = await this.getReqID();
-            let comicData = await this.networkGet(
-                `${this.apiUrl}/api/v3/comic2/${comicId}?in_mainland=true&request_id=${reqId}&platform=3`,
-                this.headers
-            )
-            if (comicData.status !== 200) {
-                throw `Invalid status code: ${comicData.status}`
+            let comic_id;
+            if (this.useWebReader) {
+                comic_id = (await this.webDetail(comicId)).subId;
+                if (!comic_id) throw new Error('网页缺少漫画编号，未修改网络收藏');
+            } else {
+                const reqId = await this.getReqID();
+                const comicData = await this.networkGet(
+                    `${this.apiUrl}/api/v3/comic2/${comicId}?in_mainland=true&request_id=${reqId}&platform=3`,
+                    this.headers
+                );
+                comic_id = this.readResponse('详情', comicData).comic.uuid;
             }
-            let comic_id = JSON.parse(comicData.body).results.comic.uuid
             let res = await this.networkPost(
                 `${this.apiUrl}/api/v3/member/collect/comic`,
                 {
@@ -700,8 +703,148 @@ class CopyManga extends ComicSource {
         return data.results;
     }
 
+    get useWebReader() {
+        return this.loadSetting('reading_mode') !== 'app';
+    }
+
+    static webRoot = 'https://www.copy4000.com';
+
+    async webGet(path, stage, referer) {
+        // 网页只读取公开页面，不向它发送客户端账号或设备请求头。
+        const res = await Network.get(CopyManga.webRoot + path, {
+            Referer: referer || CopyManga.webRoot + '/',
+            'User-Agent': 'Mozilla/5.0'
+        });
+        if (res.status !== 200) this.readingError(stage, res);
+        return res;
+    }
+
+    // 只读取页面声明的字符串，绝不执行网页脚本。
+    webField(html, name) {
+        const match = html.match(new RegExp("\\b(?:var|let|const)\\s+" + name + "\\s*=\\s*['\"]([^'\"]+)['\"]"));
+        return match?.[1];
+    }
+
+    webData(stage, res, key, payload) {
+        if (!key || !payload) {
+            let message = '未找到公开阅读数据，请检查网页或阅读权限';
+            if (/請先登[錄入]|请先登[录入]|請登錄|请登录/.test(res.body)) {
+                message = '请在网站确认登录和阅读权限';
+            } else if (/\bcontentKey\s*=\s*['"]{2}/.test(res.body)) {
+                message = '网站返回空页面，请稍后再试或手动切换阅读方式';
+            }
+            this.readingError(stage, res, null, message);
+        }
+        try {
+            // 网页目录和图片清单采用相同的数据格式，前 16 个字符是 IV。
+            const hex = payload.slice(16);
+            if (key.length !== 16 || !/^[a-f0-9]+$/i.test(hex) || hex.length % 32) throw new Error();
+            const bytes = new Uint8Array(hex.length / 2);
+            for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+            const raw = new Uint8Array(Convert.decryptAesCbc(bytes.buffer, Convert.encodeUtf8(key),
+                Convert.encodeUtf8(payload.slice(0, 16))));
+            const pad = raw[raw.length - 1];
+            if (pad < 1 || pad > 16 || raw.slice(-pad).some(n => n !== pad)) throw new Error();
+            return JSON.parse(Convert.decodeUtf8(raw.slice(0, raw.length - pad).buffer));
+        } catch (_) {
+            this.readingError(stage, res, null, '网页数据格式已改变或不完整');
+        }
+    }
+
+    async webDetail(id) {
+        const path = '/comic/' + encodeURIComponent(id);
+        const res = await this.webGet(path, '网页详情');
+        const doc = new HtmlDocument(res.body);
+        try {
+            const text = selector => doc.querySelector(selector)?.text?.trim() || '';
+            const title = text('.comicParticulars-title-right h6');
+            const img = doc.querySelector('.comicParticulars-left-img img')?.attributes;
+            const cover = img?.['data-src'] || img?.src;
+            if (!title || !cover) this.readingError('网页详情', res, null, '未找到标题或封面，请检查网页或阅读权限');
+            const collect = doc.querySelector('.collect')?.attributes?.onclick || '';
+            const subId = collect.match(/collect\(['"]([a-f0-9-]{36})['"]\)/i)?.[1];
+            const authors = doc.querySelectorAll('a[href^="/author/"]').map(a => {
+                const name = a.text.trim();
+                const slug = a.attributes.href.split('/')[2];
+                if (slug) this.author_path_word_dict[name] = slug;
+                return name;
+            });
+            const tags = doc.querySelectorAll('a[href^="/comics?theme="]').map(a => a.text.trim().replace(/^#/, ''));
+            const fields = doc.querySelectorAll('span.comicParticulars-right-txt').map(e => e.text.trim());
+            const updated = fields.filter(s => /^\d{4}-\d\d-\d\d/.test(s));
+            const status = fields.filter(s => /連載|连载|完結|完结|停更/.test(s));
+            return {
+                url: CopyManga.webRoot + path, title, cover, subId, description: text('.intro'),
+                tags: { '作者': authors, '更新': updated, '标签': tags, '状态': status },
+                pageKey: this.webField(res.body, 'ccz')
+            };
+        } finally {
+            doc.dispose();
+        }
+    }
+
+    async webInfo(id) {
+        const { pageKey, ...info } = await this.webDetail(id);
+        const res = await this.webGet('/comicdetail/' + encodeURIComponent(id) + '/chapters', '网页目录', info.url);
+        const payload = this.readResponse('网页目录', res);
+        const data = this.webData('网页目录', res, pageKey, payload);
+        let chapters = new Map();
+        for (const group of Object.values(data?.groups || {})) {
+            if (!Array.isArray(group?.chapters)) continue;
+            const episodes = new Map();
+            for (const item of group.chapters) {
+                if (item?.id && item.name) episodes.set(String(item.id), item.name);
+            }
+            if (episodes.size) chapters.set(group.name || group.path_word || '目录', episodes);
+        }
+        // 只保存近期的目录编号和标题，不保存页面、图片地址或登录信息。
+        const cacheKey = 'web_catalogs_v1';
+        let recent = [];
+        try {
+            const saved = JSON.parse(this.loadData(cacheKey) || '[]');
+            if (Array.isArray(saved)) recent = saved;
+        } catch (_) {}
+        if (chapters.size) {
+            const entries = Array.from(chapters, ([name, eps]) => [name, Array.from(eps)]);
+            const next = [[id, entries], ...recent.filter(row => row[0] !== id)].slice(0, 5);
+            const value = JSON.stringify(next);
+            if (value !== this.loadData(cacheKey)) this.saveData(cacheKey, value);
+        } else {
+            const cached = recent.find(row => row[0] === id);
+            if (!cached) this.readingError('网页目录', res, null, '网站返回空目录，请稍后再试或手动切换阅读方式');
+            chapters = new Map(cached[1].map(([name, eps]) => [name, new Map(eps)]));
+            console.log('[拷贝诊断 ' + this.version + '] 网站返回空目录，显示上次保存的目录');
+            info.description = '网站暂时返回空目录，当前显示上次保存的目录。\n' + info.description;
+        }
+        info.chapters = chapters;
+        if (this.loadData('token')) {
+            try {
+                const query = await this.networkGet(this.apiUrl + '/api/v3/comic2/' + encodeURIComponent(id) + '/query', this.headers);
+                info.isFavorite = this.readResponse('收藏状态', query).collect != null;
+            } catch (_) {
+                // 网站书架暂时不可用时保留未知状态，仍可阅读。
+                console.log('[拷贝诊断 ' + this.version + '] 暂时无法确认网络收藏状态');
+            }
+        }
+        return info;
+    }
+
+    async webEpisode(id, epId) {
+        const path = '/comic/' + encodeURIComponent(id);
+        const res = await this.webGet(path + '/chapter/' + encodeURIComponent(epId), '网页章节', CopyManga.webRoot + path);
+        const pages = this.webData('网页章节', res, this.webField(res.body, 'cct'), this.webField(res.body, 'contentKey'));
+        if (!Array.isArray(pages) || !pages.length || pages.some(p => typeof p?.url !== 'string' || !/^https:\/\/[^\s/]+\//i.test(p.url))) {
+            this.readingError('网页章节', res, null, '图片列表缺失或地址异常');
+        }
+        return { images: pages.map(p => p.url) };
+    }
+
     comic = {
+        onImageLoad: () => this.useWebReader
+            ? { headers: { Referer: CopyManga.webRoot + '/', 'User-Agent': 'Mozilla/5.0' } }
+            : {},
         loadInfo: async (id) => {
+            if (this.useWebReader) return this.webInfo(id);
             let getChapters = async (id, groups) => {
                 let fetchSingle = async (id, path) => {
                     let reqId = await this.getReqID();
@@ -812,6 +955,7 @@ class CopyManga extends ComicSource {
             }
         },
         loadEp: async (comicId, epId) => {
+            if (this.useWebReader) return this.webEpisode(comicId, epId);
             const reqId = await this.getReqID();
             const res = await this.networkGet(
                 `${this.apiUrl}/api/v3/comic/${comicId}/chapter2/${epId}?in_mainland=true&request_id=${reqId}`,
@@ -973,6 +1117,15 @@ class CopyManga extends ComicSource {
     }
 
     settings = {
+        reading_mode: {
+            title: "阅读方式（重新打开漫画生效）",
+            type: "select",
+            options: [
+                { value: 'web', text: '网页版（默认，使用网页提供的图片）' },
+                { value: 'app', text: '客户端 API（支持线路和画质切换）' }
+            ],
+            default: 'web'
+        },
         favorites_ordering: {
             title: "收藏排序方式",
             type: "select",
@@ -993,7 +1146,7 @@ class CopyManga extends ComicSource {
             default: '-datetime_updated',
         },
         region: {
-            title: "CDN线路",
+            title: "CDN线路（客户端 API）",
             type: "select",
             options: [
                 {
@@ -1008,7 +1161,7 @@ class CopyManga extends ComicSource {
             default: CopyManga.defaultCopyRegion,
         },
         image_quality: {
-            title: "图片质量",
+            title: "图片质量（客户端 API）",
             type: "select",
             options: [
                 {
